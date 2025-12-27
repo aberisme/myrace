@@ -1,0 +1,238 @@
+.stats {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .stat-badge {
+            background: #48bb78; //#667eea;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .unread-badge {
+            background: #f56565;
+        }
+        
+        .controls {
+            background: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+        
+        .finishers-grid {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .finisher-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: grid;
+            grid-template-columns: auto 1fr auto auto;
+            gap: 20px;
+            align-items: center;
+            transition: all 0.3s;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .finisher-card.unread {
+            border-left: 5px solid #f56565;
+            background: #fff5f5;
+        }
+        
+        .finisher-card.read {
+            opacity: 0.7;
+        }
+        
+        .runner-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            min-width: 80px;
+            text-align: center;
+        }
+        
+        .runner-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .runner-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .finish-time {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status-unread {
+            background: #fed7d7;
+            color: #c53030;
+        }
+        
+        .status-read {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        
+        .mark-dnf-btn {
+            padding: 8px 16px;
+            background: #bb7348;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .mark-dnf-btn:hover {
+            background: #a45d32;
+            transform: scale(1.05);
+        }
+        
+        .mark-dnf-btn:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .mark-dns-btn {
+            padding: 8px 16px;
+            background: #d3a70f;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .mark-dns-btn:hover {
+            background: #a78308;
+            transform: scale(1.05);
+        }
+        
+        .mark-dns-btn:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .mark-bco-btn {
+            padding: 8px 16px;
+            background: #ae48bb;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .mark-bco-btn:hover {
+            background: #8148bb;
+            transform: scale(1.05);
+        }
+        
+        .mark-bco-btn:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .mark-read-btn {
+            padding: 8px 16px;
+            background: #48bb78;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .mark-read-btn:hover {
+            background: #38a169;
+            transform: scale(1.05);
+        }
+        
+        .mark-read-btn:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .empty-state {
+            background: white;
+            padding: 60px;
+            border-radius: 10px;
+            text-align: center;
+            color: #666;
+        }
+        
+        .empty-state h2 {
+            margin-bottom: 10px;
+            color: #333;
+        }

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Category{% endblock %}
+
+{% block content %}
+<h2>Category</h2>
+<hr>
+<div class="row g-3">
+    <div class="col-md-6">
+
+
+        {% for cat in category %}
+        <div class="form-control">
+            <div class="row">
+                <label for="" class="form-label">Category Date and Time</label>            
+                <div class="col">
+                    <input type="text" id="cat" name="cat" class="form-control" value = "{{cat.category}}"readonly>
+                </div>
+                <div class="col">
+                    <input type="datetime-local" class="form-control" id="start_time" name="start_time" value = "{{ cat.start_time }}" readonly>
+                </div>
+                <div class="col">
+                    <a href="{{ url_for('category_edit', id=cat.id) }}" class="btn btn-sm btn-warning"><i class="fa fa-pencil"></i> Edit Time</a>
+                </div>
+            </div>
+        </div>
+        <br>
+        {% endfor %}
+        <span class="text-danger"><strong>**Note:</strong> All category name is case sensitive and must match the participant's record. Race can only start if start time for all category is set.</span>
+    </div>
+    
+</form>
+<script>
+    
+</script>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Participant - Flask CRUD App{% endblock %}
+
+{% block content %}
+<h2>Edit Participant</h2>
+
+<form method="POST" class="row g-3">
+    <div class="col-md-6">
+        <label for="name" class="form-label">Name</label>
+        <input type="text" class="form-control" id="name" name="name" value="{{ participant.name }}" required>
+    </div>
+    <!-- <div class="col-md-6">
+        <label for="email" class="form-label">Email</label>
+        <input type="email" class="form-control" id="email" name="email" value="{{ participant.email }}" required>
+    </div> -->
+
+    <div class="col-md-6">
+        <label for="bday" class="form-label">Birthday</label>
+        <input type="date" class="form-control" id="bday" name="bday" value="{{ participant.bday }}">
+    </div>
+    <div class="col-md-6">
+        <label for="category" class="form-label">Category</label>
+        <input type="text" class="form-control" id="category" name="category" value="{{ participant.category }}" required>
+    </div>
+
+    <div class="col-md-6">
+        <label for="number" class="form-label">Number</label>
+        <input type="text" class="form-control" id="number" name="number" value="{{ participant.number }}" required>
+    </div>
+
+    <div class="col-md-6">
+        <div class="form-group">
+            <label class="form-label">Gender</label>
+            <div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="gender" id="male" value="M"
+                    {% if participant.gender == 'M' %}checked{% endif %}>
+                    <label class="form-check-label" for="male">Male</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="gender" id="female" value="F"
+                    {% if participant.gender == 'F' %}checked{% endif %}>
+                    <label class="form-check-label" for="female">Female</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <label for="sticker_id" class="form-label">Sticker ID</label>
+        <div class="input-group">
+            <input type="text" class="form-control" id="sticker_id" name="sticker_id" value="{{ participant.sticker_id }}" readonly>
+            <button type="button" class="btn btn-outline-secondary" id="scanBtn" onclick="scan()">
+                <i class="fas fa-wifi"></i> Scan
+            </button>
+            </div>
+    </div>
+    <div class="col-md-6">
+        <label for="race_id" class="form-label">Race ID</label>
+        <input type="text" class="form-control" id="race_id" name="race_id" value="{{ participant.race_id }}">
+    </div>
+    <div class="col-md-6">
+        <label for="datetime" class="form-label">Date Time</label>
+        <input type="datetime-local" class="form-control" id="datetime" name="datetime" 
+               value="{{ participant.datetime.strftime('%Y-%m-%dT%H:%M') }}">
+    </div>
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">Update Participant</button>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+<script>
+    function scan() {
+        document.getElementById("sticker_id").value = '';
+        document.getElementById("sticker_id").placeholder = "scanning...";
+        
+        if(document.getElementById("sticker_id").classList.contains('is-invalid'))
+            document.getElementById("sticker_id").classList.remove('is-invalid');
+        
+        if(document.getElementById("sticker_id").classList.contains('text-danger'))
+            document.getElementById("sticker_id").classList.remove('text-danger');
+            
+        //if(document.getElementById("sticker_id").classList.contains('text-danger'))
+            //document.getElementById("sticker_id").classList.remove('text-danger');
+                
+        getScanData().then(data => {
+            if (data) {
+                if(data['status'] == 'success') {
+                    document.getElementById("sticker_id").value = data.sticker_id;
+                    document.getElementById("sticker_id").classList.add('is-valid');
+                    document.getElementById("sticker_id").classList.add('text-success');
+                } else if(data['status'] == 'unsuccessful') {
+                    document.getElementById("sticker_id").value = '';
+                    document.getElementById("sticker_id").placeholder = data.sticker_id;
+                    document.getElementById("sticker_id").classList.add('is-invalid');
+                    document.getElementById("sticker_id").classList.add('text-danger');
+                }
+            }
+        });
+    }
+    
+async function getScanData() {
+        try {
+            // Create an AbortController to handle timeout
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 4000); // 3 seconds timeout
+
+            const response = await fetch("/scanner", {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                signal: controller.signal // Pass the abort signal to fetch
+            });
+
+            clearTimeout(timeoutId); // Clear timeout if request completes
+
+            if (!response.ok) {
+                // throw new Error(`HTTP error! status: ${response.status}`);
+                console.log("Error", "Cannot connect to API.");
+            }
+            
+            const data = await response.json();
+            console.log("Scan data:", data);
+            
+            return data;
+
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                // Handle timeout specifically
+                console.error("Request timed out after 3 seconds");
+                document.getElementById("sticker_id").classList.add('is-invalid');
+                document.getElementById("sticker_id").classList.add('text-danger');
+                document.getElementById("sticker_id").value = '';
+                document.getElementById("sticker_id").placeholder = "No data received.";
+                // Optional: Display timeout message to user
+                alert("Request timed out. Please try again.");
+            } else {
+                // Handle other errors
+                console.error("Error fetching scan data:", error);
+                document.getElementById("sticker_id").value = '';
+                document.getElementById("sticker_id").placeholder = "An error occured.";
+                document.getElementById("sticker_id").classList.add('is-invalid');
+                document.getElementById("sticker_id").classList.add('text-danger');
+            }
+        }
+    }
+
+</script>
+{% endblock %}

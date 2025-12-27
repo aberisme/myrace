@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+
+{% block title %}Race Start - Participants{% endblock %}
+
+{% block content %}
+<h2>Race Antenna</h2>
+
+<div class="d-flex justify-content-between align-items-center">
+    <h5>Categories:</h5>
+    <div class="col-md-4">
+
+        {% for cat in category %}
+        <div class="form-control">
+            <div class="row">
+                <label for="" class="form-label">Category Date and Time</label>            
+                <div class="col">
+                    <input type="text" id="{{ cat.id }}" class="form-control" placeholder="Category name" value = "{{cat.category}}" readonly>
+                </div>
+                <div class="col">
+                    <input type="datetime-local" class="form-control" id="start_time{{ cat.id }}" 
+                        value = "{{ cat.start_time }}" readonly>
+                </div>        
+            </div>
+        </div>
+        <br>
+        {% endfor %}
+    </div>
+    
+    {% if race_status %}
+    <div class = "col-md-6">
+        <div class="input-group">
+            <button id="startBtn" class="btn btn-danger" onclick="race()"><i class="fa-solid fa-stop"></i> Ongoing scan...</button>
+            <div class = "card form-control">
+                <div class = "card-body">
+                    <h6 id="message">
+                        <span class='text-warning'>Ongoing run...</span>
+                        <input type="hidden" name="race_status" id="race_status" value='1'>
+                    </h6>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class = "col-md-6">
+        <div class="input-group">
+            <button id="startBtn" class="btn btn-primary" onclick="race()"><i class="fa-solid fa-play"></i> Start scanning</button>
+            <div class = "card form-control">
+                <div class = "card-body">
+                    <h6 id="message">
+                        <span class='text-default'>Click to start...</span>
+                        <input type="hidden" name="race_status" id="race_status" value='0'>
+                    </h6>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div></div>
+</div>
+<hr>
+ <div class = "row">
+        <h2>Finisher Tracker {% if test_race == 0 %}<span class = 'text-danger'>Test Run </span> {% endif %} </h2>
+        <span>The time shown represents when the runner passed the scanner. This may differ from the official race time.</span>
+        
+        <div class="controls">
+            <div class="stat-badge">Total: <span id="total-count">0</span></div>
+            <div class = "col-md-10">
+            <div style = 'float: right;'>
+                <button class="btn-primary" onclick="toggleAutoRefresh()">
+                    <span id="auto-refresh-text"><i class="fa-solid fa-pause"></i> Auto-Refresh</span>
+                </button>
+                
+                <!--
+                <button class="btn-secondary" onclick="markAllRead()">Mark All as Read</button>
+                -->
+                &nbsp;&nbsp;
+                
+                <button class="btn-primary" onclick="loadFinishers()">Refresh Now</button>
+                &nbsp;&nbsp;
+                
+                <button class="btn-danger" onclick="truncateRunners()"><i class="fa-solid fa-trash"></i> </button>
+            </div>
+            </div>
+        </div>
+        
+        <div id="finishers-container" class="finishers-grid"></div>
+    </div>
+
+
+<script>
+    async function truncateRunners() {
+        //window.open('{{ url_for('get_finishers') }}');
+        
+        fetch('{{ url_for('get_finishers') }}', { method: 'GET' })
+          .then(() => {
+            window.open('{{ url_for('get_finishers') }}', '_blank');
+          });
+
+        /*
+        fetch('{{ url_for('get_test_results') }}', { method: 'GET' })
+          .then(() => {
+            window.open('{{ url_for('get_test_results') }}', '_blank');
+          });
+        */        
+
+        if (!confirm('Are you sure you want to delete ALL runner records? This cannot be undone!')) {
+            return;
+        }
+        
+        try {
+            const response = await fetch('/truncate_runners', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ confirm: true })
+            });
+            
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                alert(data.message);
+                loadFinishers();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Failed to truncate table');
+        }
+    }
+    race_status = document.getElementById("race_status").value;
+    console.log('race_status', race_status);
+    let start = race_status;
+    
+    function race() {
+        start_time1 = document.getElementById('start_time1');
+        start_time2 = document.getElementById('start_time2');
+        start_time3 = document.getElementById('start_time3');
+
+        if(start_time1.value == '' || start_time2.value == '' || start_time3.value == '')
+            document.getElementById("message").innerHTML = "<span class='text-danger'>Set date and time first.</span>";
+        
+        else if(start == 0) {
+            startRace().then(data => {
+                if (data.status == 'success') {
+                    //start_time1.readOnly = true; 
+                    //start_time2.readOnly = true; 
+                    //start_time3.readOnly = true; 
+
+                    startBtn = document.getElementById("startBtn");
+                    startBtn.classList.remove('btn-primary');
+                    startBtn.classList.add('btn-danger');
+                    startBtn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop scanning';
+                    document.getElementById("message").innerHTML = "<span class='text-success'>" + data.message + "</span>";
+                    start = 1;
+                } else {
+                    document.getElementById("message").innerHTML = "<span class='text-danger'>" + data.message + "</span>";
+                }
+            });            
+        } else {
+            start = 0;
+            endRace().then(data => {
+                if (data.status == 'success') {
+                    //start_time1.readOnly = false;
+                    //start_time2.readOnly = false;
+                    //start_time3.readOnly = false;
+
+                    startBtn = document.getElementById("startBtn");
+                    startBtn.classList.remove('btn-danger');
+                    startBtn.classList.add('btn-primary');
+                    startBtn.innerHTML = '<i class="fa-solid fa-play"></i> Start scanning';
+                    document.getElementById("message").innerHTML = "<span class='text-danger'>" + data.message + "</span>";
+                    
+                } else {
+                    document.getElementById("message").innerHTML = "<span class='text-danger'>" + data.message + "</span>";
+                }
+            });
+        }
+    }
+
+    // Async function to get data from Flask API /scan
+    async function startRace() {
+
+        try {
+            const response = await fetch("/race_start", {
+                method: "POST", // or POST if your Flask endpoint expects POST
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        start_time : document.getElementById("start_time1").value
+                    })
+                });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json(); // Parse JSON response
+            console.log("Scan data:", data);
+            return data;
+
+        } catch (error) {
+            console.error("Error fetching scan data:", error);
+        }
+    }
+    
+    async function endRace() {
+        try {
+            const response = await fetch("/race_stop", {
+                method: "GET",
+                    headers: {
+                        "Content-Type": "application/json"
+                    }
+                });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json(); // Parse JSON response
+            console.log("Scan data:", data);
+            return data;
+
+        } catch (error) {
+            console.error("Error fetching scan data:", error);
+        }
+    }
+    
+    /*
+        LOADING OF FINISHERS
+    */
+    
+    let autoRefreshInterval;
+    let isAutoRefreshEnabled = true;
+    
+    // Start auto-refresh (every 3 seconds)
+        startAutoRefresh();
+        
+        function startAutoRefresh() {
+            autoRefreshInterval = setInterval(loadFinishers, 3000);
+        }
+        
+        function stopAutoRefresh() {
+            clearInterval(autoRefreshInterval);
+        }
+        
+        function toggleAutoRefresh() {
+            isAutoRefreshEnabled = !isAutoRefreshEnabled;
+            const btn = document.getElementById('auto-refresh-text');
+            
+            if (isAutoRefreshEnabled) {
+                startAutoRefresh();
+                btn.innerHTML = '<i class="fa-solid fa-pause"></i> Auto-Refresh';
+            } else {
+                stopAutoRefresh();
+                btn.innerHTML = '<i class="fa-solid fa-play"></i> Auto-Refresh';
+            }
+        }
+    
+    loadFinishers();
+    async function loadFinishers() {
+            try {
+                {% if test_race == 0 %}
+                const response = await fetch("{{ url_for('runner_test') }}");
+                //alert('test');
+                {% else %}
+                const response = await fetch("{{ url_for('runner_report') }}");
+                {% endif %}
+                
+                const finishers = await response.json();
+                console.log(finishers);
+                
+                updateStats(finishers);
+                displayFinishers(finishers);
+            } catch (error) {
+                console.error('Error loading finishers:', error);
+            }
+        }
+    function updateStats(finishers) {
+            const totalCount = finishers.length;
+            //const unreadCount = finishers.filter(f => !f.is_read).length;
+            
+            document.getElementById('total-count').textContent = totalCount;
+            //document.getElementById('unread-count').textContent = unreadCount;
+        }
+    
+    async function markAsRead(id) {
+            try {
+                const response = await fetch(`/finishers/${id}/mark-read`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    loadFinishers();
+                }
+            } catch (error) {
+                console.error('Error marking as read:', error);
+            }
+        }
+        
+     async function markAsDNF(id) {
+            try {
+                const response = await fetch(`/finishers/${id}/mark-dnf`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    loadFinishers();
+                }
+            } catch (error) {
+                console.error('Error marking as did not finished:', error);
+            }
+        }
+        
+    async function markAsBCO(id) {
+        try {
+            const response = await fetch(`/finishers/${id}/mark-bco`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (response.ok) {
+                loadFinishers();
+            }
+        } catch (error) {
+            console.error('Error marking as beyond cut-off:', error);
+        }
+    }
+
+    async function markAsDNS(id) {
+        try {
+            const response = await fetch(`/finishers/${id}/mark-dns`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (response.ok) {
+                loadFinishers();
+            }
+        } catch (error) {
+            console.error('Error marking as did not start:', error);
+        }
+    }
+        
+    function displayFinishers(finishers) {
+            const container = document.getElementById('finishers-container');
+            
+            if (finishers.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h2>No Finishers Yet</h2>
+                        <p>Waiting for runners to cross the finish line...</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = finishers.map(finisher => `
+                <div class="finisher-card ${finisher.is_read ? 'read' : 'unread'}">
+                    <div class="runner-number"> #${finisher.runner_number} </div>
+                    <div class="runner-info">
+                        <div class="runner-name">${finisher.participant_name} (${finisher.finish_time})</div>
+                        <div class="finish-time">Category: ${finisher.category}</div>
+                        <div class="finish-time">Tag: ${finisher.race_tag}</div>
+                        <div class="finish-time">Time Scanned: ${finisher.runner_datetime}</div>
+                    </div>
+                    <div class="status-badge ${finisher.is_read ? 'status-read' : 'status-unread'}">
+                        ${finisher.is_read ? 'Read' : 'Unread'}
+                    </div>
+                    <button 
+                        class="mark-read-btn" 
+                        onclick="markAsRead(${finisher.id})"
+                        ${finisher.is_read ? 'disabled' : ''}
+                    >
+                        ${finisher.is_read ? 'Read' : 'Mark Read'}
+                    </button>
+                    <div>
+                    <button 
+                        class="mark-dnf-btn" 
+                        onclick="markAsDNF(${finisher.id})"
+                        ${finisher.is_dnf ? 'disabled' : ''}
+                    >
+                        ${finisher.is_dnf ? 'DNF' : 'Mark DNF'}
+                    </button>
+                    &nbsp;
+                    <button 
+                        class="mark-bco-btn" 
+                        onclick="markAsBCO(${finisher.id})"
+                        ${finisher.is_bco ? 'disabled' : ''}
+                    >
+                        ${finisher.is_bco ? 'BCO' : 'Mark BCO'}
+                    </button>
+                    &nbsp;
+                    <button 
+                        class="mark-dns-btn" 
+                        onclick="markAsDNS(${finisher.id})"
+                        ${finisher.is_dns ? 'disabled' : ''}
+                    >
+                        ${finisher.is_dns ? 'DNS' : 'Mark DNS'}
+                    </button>
+
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Category Edit{% endblock %}
+
+{% block content %}
+<h2>Category Edit</h2>
+<hr>
+<div class="row g-3">
+    <div class="col-md-6">
+
+        <form method = "post">
+        <div class="form-control">
+            <div class="row">
+                <label for="" class="form-label">Category Date and Time</label>            
+                <div class="col">
+                    <input type="text" id="category" name="category" class="form-control" value = "{{cat.category}}">
+                </div>
+                <div class="col">
+                    <input type="datetime-local" class="form-control" id="start_time" name="start_time" value = "{{ cat.start_time }}">
+                </div>
+                <div class="col">
+                    <input type="hidden" name="id" value="{{ cat.id }}" >
+                    <button type="submit" class="btn btn-primary">Update</button>
+                </div>
+            </div>
+        </div>
+        </form>
+
+    </div>
+    
+</form>
+<script>
+    
+</script>
+{% endblock %}

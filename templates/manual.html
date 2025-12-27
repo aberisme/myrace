@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Add Participant - Flask CRUD App{% endblock %}
+
+{% block content %}
+<h2>Manual Tag {% if test_race == 0 %} <span class='text-danger'>Test Run</span>{% endif %}</h2>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label for="name" class="form-label">Runner Number</label>
+        <input type="text" class="form-control" id="number" name="number" placeholder = "Enter runner number" required>
+    </div>
+    <div class="col-md-6">
+        <span id = "msg"></span>
+    </div>
+    
+    <div class="col-12">
+        <button class="btn-primary" onclick="manualAdd()">Tag</button>
+    </div>
+</form>
+<script>
+    async function manualAdd() {
+        number = document.getElementById('number').value;
+        console.log(number);
+        if(number == '') {
+            document.getElementById('msg').innerHTML = "<h3 class = 'text-danger'>Supply the runner number.</h3>";
+            return;
+        }
+            
+        try {
+            const response = await fetch(`/manual_add/${number}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (response.ok) {
+                data = await response.json()
+                //console.log(data.status);
+                
+                if (data.status == 'error') {
+                    document.getElementById('msg').innerHTML = "<h3 class = 'text-danger'>" + data.message + "</h3>";
+                } else {
+                    document.getElementById('msg').innerHTML = "<h3 class = 'text-success'>Runner No. " + number + " added manually.</h3>";
+                }
+                
+            }
+        } catch (error) {
+            console.error('Error manual add:', error);
+        }
+            
+    }
+</script>
+{% endblock %}

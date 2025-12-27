@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Participants - Flask CRUD App{% endblock %}
+
+{% block content %}
+
+<div class="container">
+            <h2>Import Participants from CSV</h2>
+            <div class="info">
+                <strong>CSV Format Required:</strong><br>
+                Required column names (case sensitive):
+                <ul>
+                    <li>name</li>
+                    <li>birthdate</li>
+                    <li>gender <span class = "text-danger">(value is M or F)</span></li>
+                    <li>category <span class = "text-danger">(value is case sensitive)</span></li>
+                    <li>number <span class = "text-danger">(must be unique, required)</span></li>
+                    <li>sticker_id <span class = "text-danger">(optional)</span></li>
+                    <li>race_id (or event name, <span class = "text-danger">value is case sensitive</span> - optional)</li>
+                </ul>
+                <br>
+                Example:
+                <ul>
+                    <li>name: <span class="text-success">Abraham Magpantay</span></li>
+                    <li>birthdate: <span class="text-success">9/9/1999</span></li>
+                    <li>gender: M</li>
+                    <li>category: <span class="text-success">8K</span></li>
+                    <li>number: <span class="text-success">A-012</span></li>
+                    <li>sticker_id: <span class="text-success">40335966f070</span></li>
+                    <li>race_id: <span class="text-success">Takbo para sa Bayan</span></li>
+                </ul>
+            </div>
+            <form id="uploadForm" enctype="multipart/form-data">
+                <input type="file" name="file" accept=".csv" required>
+                <br>
+                <button type="submit" class = "btn btn-primary">Upload and Import</button>
+            </form>
+            <div id="result"></div>
+        </div>
+        
+        <script>
+            document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const formData = new FormData(e.target);
+                const resultDiv = document.getElementById('result');
+                
+                try {
+                    const response = await fetch('/import-participants', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        resultDiv.className = 'text-default';
+                        resultDiv.innerHTML = `
+                        <br>
+                            <span class='text-success'><strong>Import Successful!</strong><br>
+                            Imported: ${data.imported} participants<br>
+                            Skipped: ${data.skipped} participants<br></span>
+                            ${data.errors.length > 0 ? '<br><span class="text-danger"><strong>Errors:</strong><br>' + data.errors.join('<br>') + '</span>': ''}
+                        `;
+                    } else {
+                        resultDiv.className = 'text-danger';
+                        resultDiv.innerHTML = `<span class='text-danger'><strong>Error:</strong> ${data.error}</span>`;
+                    }
+                    
+                    resultDiv.style.display = 'block';
+                    e.target.reset();
+                    
+                } catch (error) {
+                    resultDiv.className = 'text-danger';
+                    resultDiv.innerHTML = `<span class='text-danger'><strong>Error:</strong> ${error.message}</span>`;
+                    resultDiv.style.display = 'block';
+                }
+            });
+        </script>
+{% endblock %}

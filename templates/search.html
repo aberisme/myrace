@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}View Participant - Flask CRUD App{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Search Sticker</h2>
+    
+    <div class="col-md-4">
+        <div class="form-control">
+            <label for="sticker_id" class="form-label">Sticker ID</label>
+            <div class="input-group">
+                <input type="text" class="form-control" id="sticker_id" name="sticker_id" required readonly>
+                <button type="button" class="btn btn-outline-secondary" id="scanBtn" onclick="scan()">
+                    <i class="fas fa-wifi"></i> Scan
+                </button>
+            </div>
+            <button class="btn btn-primary" onclick = "search()" id="search" disabled style="margin-top:0.5em;"><i class="fa-solid fa-search"></i> Search</button>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="row">
+            
+        </div>
+    </div>
+</div>
+
+<script>
+        
+    function search() {
+        const stickerId = document.getElementById('sticker_id').value;
+        const cardBody = document.querySelector('.card-body .row');
+        
+        if (!stickerId) {
+            alert('Please enter a sticker ID');
+            return;
+        }
+        
+        // Show loading state
+        cardBody.innerHTML = '<div class="col-12 text-center"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
+        
+        fetch('/search_sticker', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ sticker_id: stickerId })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Display participant data
+                cardBody.innerHTML = `
+                    <div class="col-md-6">
+                        <label class="form-label">Name</label>
+                        <input type="text" class="form-control" value="${data.data.name}" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Birthdate</label>
+                        <input type="text" class="form-control" value="${data.data.bday}" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Gender</label>
+                        <input type="text" class="form-control" value="${data.data.gender}" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Category</label>
+                        <input type="text" class="form-control" value="${data.data.category}" readonly>
+                    </div>
+                    <br>
+                    <div class="col-md-6">
+                        <label class="form-label">Number.</label>
+                        <input type="text" class="form-control" value="${data.data.number}" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Stciker ID</label>
+                        <input type="text" class="form-control" value="${data.data.sticker_id}" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <br>
+                        <a href="/edit/${data.data.id}" class="btn btn-sm btn-warning"><i class="fa fa-pencil"></i> Edit</a>
+                    </div>
+                `;
+            } else {
+                cardBody.innerHTML = `<div class="col-12 alert alert-warning">${data.message}</div>`;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            cardBody.innerHTML = '<div class="col-12 alert alert-danger">An error occurred while searching</div>';
+        });
+    }
+
+    // Enable search button when sticker_id has a value
+    document.getElementById('sticker_id').addEventListener('input', function() {
+        document.getElementById('search').disabled = this.value.trim() === '';
+    });
+
+    // You'll need to implement the scan function based on your scanning method
+    function scan() {
+        // Your RFID/NFC scanning logic here
+        // Once you get the sticker ID, set it:
+        // document.getElementById('sticker_id').value = scannedId;
+        alert('Implement your scanning logic here');
+    }
+
+    
+    function scan() {
+        document.getElementById("sticker_id").value = "scanning...";
+        
+        if(document.getElementById("sticker_id").classList.contains('is-invalid'))
+            document.getElementById("sticker_id").classList.remove('is-invalid');
+        
+        if(document.getElementById("sticker_id").classList.contains('text-danger'))
+            document.getElementById("sticker_id").classList.remove('text-danger');
+            
+        //if(document.getElementById("sticker_id").classList.contains('text-danger'))
+            //document.getElementById("sticker_id").classList.remove('text-danger');
+                
+        getScanData().then(data => {
+            if (data) {
+                if(data['status'] == 'success') {
+                    document.getElementById("sticker_id").value = data.sticker_id;
+                    document.getElementById("sticker_id").classList.add('is-valid');
+                    document.getElementById("sticker_id").classList.add('text-success');
+                    document.getElementById("search").disabled = false;
+                    
+                } else if(data['status'] == 'unsuccessful') {
+                    document.getElementById("sticker_id").value = data.sticker_id;
+                    document.getElementById("sticker_id").classList.add('is-invalid');
+                    document.getElementById("sticker_id").classList.add('text-danger');
+                }
+            }
+        });
+    }
+    
+    async function getScanData() {
+        try {
+            // Create an AbortController to handle timeout
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 4000); // 3 seconds timeout
+
+            const response = await fetch("/scanner", {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                signal: controller.signal // Pass the abort signal to fetch
+            });
+
+            clearTimeout(timeoutId); // Clear timeout if request completes
+
+            if (!response.ok) {
+                // throw new Error(`HTTP error! status: ${response.status}`);
+                console.log("Error", "Cannot connect to API.");
+            }
+            
+            const data = await response.json();
+            console.log("Scan data:", data);
+            
+            return data;
+
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                // Handle timeout specifically
+                console.error("Request timed out after 3 seconds");
+                document.getElementById("sticker_id").classList.add('is-invalid');
+                document.getElementById("sticker_id").classList.add('text-danger');
+                document.getElementById("sticker_id").value = "No data received.";
+                // Optional: Display timeout message to user
+                alert("Request timed out. Please try again.");
+            } else {
+                // Handle other errors
+                console.error("Error fetching scan data:", error);
+                document.getElementById("sticker_id").value = "An error occured.";
+                document.getElementById("sticker_id").classList.add('is-invalid');
+                document.getElementById("sticker_id").classList.add('text-danger');
+            }
+        }
+    }
+
+</script>
+{% endblock %}
